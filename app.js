@@ -624,10 +624,13 @@ let lastTickSec=-1,alarmIv=null;
 function tone(f,d,v){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=f;o.connect(g);g.connect(actx.destination);
   const at=actx.currentTime;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(v||0.3,at+0.01);g.gain.exponentialRampToValueAtTime(0.0001,at+d);o.start(at);o.stop(at+d+0.05)}
 function alarmOn(){$("tOver").classList.remove("hidden");let n=0;
+  /* 動画など他の音が流れていても割り込めるよう、短い通知音として鳴らす（iOS 17以降のSafari） */
+  try{if(navigator.audioSession)navigator.audioSession.type="transient"}catch(_){}
+  try{if(actx&&actx.state!=="running")actx.resume()}catch(_){}
   const ring=()=>{beep();if(navigator.vibrate)try{navigator.vibrate([400,150,400])}catch(_){}
     if(++n>=12)alarmOff()};
   ring();clearInterval(alarmIv);alarmIv=setInterval(ring,1600)}
-function alarmOff(){clearInterval(alarmIv);alarmIv=null;$("tOver").classList.add("hidden");if(tDone){tDone=false;renderTimer();keepAwake(false)}}
+function alarmOff(){try{if(navigator.audioSession)navigator.audioSession.type="auto"}catch(_){}clearInterval(alarmIv);alarmIv=null;$("tOver").classList.add("hidden");if(tDone){tDone=false;renderTimer();keepAwake(false)}}
 function tick(){if(!tEnd)return;const left=(tEnd-Date.now())/1000;
   if(left<=0){tEnd=0;tDone=true;clearInterval(tTick);lastTickSec=-1;renderTimer();alarmOn();return}
   const sec=Math.ceil(left);if(sec<=3&&sec!==lastTickSec){lastTickSec=sec;tone(660,0.12,0.25)}
