@@ -680,13 +680,14 @@ $("askApp").addEventListener("click",async e=>{const u=askUrl(),q=askPrompt();
   try{await navigator.clipboard.writeText(q);toast("相談文をコピーしました。貼り付けて送信してください")}catch(_){}});
 /* ---------- 休憩終了のプッシュ通知（Supabase Edge Function workout-rest-push が送る） ---------- */
 const VAPID_PUB="BN_aO41_FHoafusq8YvoOLTkemdwn8VImt1dgYfJiH-0C6xnIgw24OlAJr08IU4B331TYofTQPvulxrFLMj25dU";
-let pushOn=false,pushSynced=0,pushTimer=null,pushPending=null;
+let pushOn=false,pushSynced=0,pushTimer=null,pushPending=null,pushForeground=true;
+try{pushForeground=localStorage.getItem("wl_push_fg")!=="0"}catch(_){}
 try{pushOn=localStorage.getItem("wl_push")==="1"}catch(_){}
 const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 function b64u(s){const p="=".repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))}
 function pushSync(){if(!pushOn||!session)return;
   let target=tEnd||0;
-  if(target&&target-Date.now()<2000&&document.visibilityState==="visible")target=0; /* 画面を見ているときはアプリ内のアラームだけ */
+  if(!pushForeground&&target&&target-Date.now()<2000&&document.visibilityState==="visible")target=0; /* 「開いていても通知」がオフなら、画面を見ているときはアプリ内のアラームだけ */
   if(target===pushSynced)return;
   if(target===pushPending)return;
   clearTimeout(pushTimer);const want=target;pushPending=want;
@@ -710,11 +711,13 @@ async function pushEnable(){
 async function pushDisable(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
   if(sub){await sb.from("wl_push_subs").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe()}}catch(e){console.warn(e)}}
 function renderPushUI(){$("pushOn").checked=pushOn;$("pushTest").classList.toggle("hidden",!pushOn);
+  $("pushFgRow").classList.toggle("hidden",!pushOn);$("pushFg").checked=pushForeground;
   if(!pushSupported())$("pushNote").textContent="ホーム画面に追加したアプリで使えます（Safariで開いているときは使えません）"}
 $("pushOn").onchange=async()=>{const want=$("pushOn").checked;$("pushOn").disabled=true;
   try{if(want){pushOn=await pushEnable()}else{await pushDisable();pushOn=false}}catch(e){toast("うまくいきませんでした："+(e.message||e));pushOn=false}
   try{localStorage.setItem("wl_push",pushOn?"1":"0")}catch(_){}
   $("pushOn").disabled=false;renderPushUI();if(pushOn)toast("休憩の終わりに通知します")};
+$("pushFg").onchange=()=>{pushForeground=$("pushFg").checked;try{localStorage.setItem("wl_push_fg",pushForeground?"1":"0")}catch(_){}};
 $("pushTest").onclick=async()=>{const {error}=await sb.functions.invoke("workout-rest-push",{body:{test:true}});toast(error?"送れませんでした："+(error.message||""):"テスト通知を送りました")};
 renderPushUI();
 try{$("tipsAlways").checked=localStorage.getItem("wl_tips_always")==="1"}catch(_){}
