@@ -662,7 +662,7 @@ document.addEventListener("click",e=>{if(e.target.id==="sessReset"){try{localSto
 function buildConsult(){const since=new Date();since.setDate(since.getDate()-42);const sk=ymd(since);
   const rows=entries.filter(x=>x.date>=sk).sort((a,b)=>(a.date+a.ts).localeCompare(b.date+b.ts));
   const byDate={};rows.forEach(x=>(byDate[x.date]=byDate[x.date]||[]).push(x));
-  let t="運動ログアプリの直近6週間の記録です。フォームや重量設定、違和感についてアドバイスをください。\n";
+  let t="運動ログアプリ「Gritlog」の直近6週間の記録です。フォームや重量設定、違和感についてアドバイスをください。\n";
   t+="（ルール：3セット全部で15回できたら次回1段階上げる／セット間休憩"+tLen+"秒）\n\n";
   Object.keys(byDate).forEach(d=>{t+="■ "+d+"\n";byDate[d].forEach(x=>{
     t+=x.type==="run"?`- ラン ${x.min}分 ${x.km}km ${x.place||""}${x.memo?"（"+x.memo+"）":""}\n`
@@ -670,7 +670,7 @@ function buildConsult(){const since=new Date();since.setDate(since.getDate()-42)
   const notes=rows.filter(x=>x.memo);
   if(notes.length)t+="\n【メモがある記録】\n"+notes.map(x=>`${x.date.slice(5)} ${x.exercise||"ラン"}：${x.memo}`).join("\n")+"\n";
   return t}
-function askPrompt(){return `運動ログアプリの記録（Supabaseプロジェクト「quruquruyuki's Project」、ID: oqtyorwlrnrcyjxiassg の wl_workouts テーブル）を読んで、直近の筋トレについてアドバイスをください。前回からの変化、次回の重さの目安、メモにある違和感への対処を中心にお願いします。アドバイスは種目ごとに wl_coach_notes テーブル（user_id・exercise・note・target_w＝次回の目安の重さkg、同じ種目は上書き）にも書き込んで、アプリに表示されるようにしてください。（今日は${ymd(new Date())}）`}
+function askPrompt(){return `運動ログアプリ「Gritlog」の記録（Supabaseプロジェクト「quruquruyuki's Project」、ID: oqtyorwlrnrcyjxiassg の wl_workouts テーブル）を読んで、直近の筋トレについてアドバイスをください。前回からの変化、次回の重さの目安、メモにある違和感への対処を中心にお願いします。アドバイスは種目ごとに wl_coach_notes テーブル（user_id・exercise・note・target_w＝次回の目安の重さkg、同じ種目は上書き）にも書き込んで、アプリに表示されるようにしてください。（今日は${ymd(new Date())}）`}
 const ASK_DEFAULT="https://claude.ai/code/session_01Bw63Nz2BF8o3EN42vdwFbR";
 function askUrl(){let u;try{u=localStorage.getItem("wl_askurl")}catch(_){}return u==null?ASK_DEFAULT:u}
 $("askUrl").value=askUrl();
