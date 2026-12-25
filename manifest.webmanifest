@@ -1,6 +1,6 @@
 {
-  "name": "運動ログ",
-  "short_name": "運動ログ",
+  "name": "Gritlog",
+  "short_name": "Gritlog",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
