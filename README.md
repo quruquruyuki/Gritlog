@@ -26,3 +26,6 @@
 - Supabase はほかの自作アプリと同じプロジェクト「quruquruyuki's Project」に同居している（もとは別プロジェクト workout-log）。ログインもほかのアプリと同じアカウント
 - 表は `wl_` で始まる（wl_workouts / wl_body_metrics / wl_push_subs / wl_rest_timers / wl_coach_notes / wl_secrets）
 - 休憩終了の通知は Edge Function `workout-rest-push`（`supabase/functions/workout-rest-push`）
+
+## 動き
+全アプリ共通の動き（https://quruquruyuki.github.io/motion/）を読み込んでいます。ボタンの押し心地、読み込み中の文字、一覧の出方などが自動でつきます。止めたいときは `<html data-motion="off">`。
