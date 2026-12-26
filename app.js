@@ -824,7 +824,7 @@ $("authForm").onsubmit = async e => {
     $("authMsg").textContent = /Invalid login/i.test(m) ? "メールアドレスかパスワードが違います。"
       : /not confirmed/i.test(m) ? "メールの確認がまだです。届いたメールのリンクを開いてください。"
       : /already registered/i.test(m) ? "このメールアドレスは登録済みです。ログインしてください。"
-      : "うまくいきませんでした：" + m;
+      : "うまくいきませんでした：" + m; window.Motion?.shake($("authMsg").closest("form")||$("authMsg").parentElement);
   }
   $("authBtn").disabled = false;
 };
