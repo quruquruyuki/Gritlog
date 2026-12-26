@@ -252,6 +252,8 @@ function fmtSet(x){const sl=setsOf(x);
     const same=rs.every(v=>v===rs[0]);return g.k+"×"+(same&&rs.length>1?rs[0]+"×"+rs.length:rs.join(","))}).join(" → ");
   return (x.unilateral?(uniLabel(findM(x.exercise))||"片脚"):"")+txt}
 /* Claudeのアドバイスに目安の重さ（target_w）があり、前回の記録より新しければそれを優先 */
+/* アドバイスが前回の記録より新しいか（古いアドバイスは表示しない：自動の目安と食い違うため） */
+function noteFresh(m){const cn=notes[m.name];if(!cn)return false;const l=lastOf(m.name);return !(l&&l.ts&&new Date(cn.d)<new Date(l.ts))}
 function coachW(m){const cn=notes[m.name];if(!cn||cn.w==null||m.bw)return null;const l=lastOf(m.name);
   if(l&&l.ts&&new Date(cn.d)<new Date(l.ts))return null;return cn.w}
 function nextPlan(m){const p=autoPlan(m);const cw=coachW(m);if(cw==null)return p;
@@ -280,7 +282,7 @@ async function loadNotes(){notes=lsGet("notes",{});renderMenu();
   try{const {data,error}=await sb.from("wl_coach_notes").select("exercise,note,updated_at,target_w");if(error)throw error;
     notes=Object.fromEntries(data.map(x=>[x.exercise,{t:x.note,d:x.updated_at,w:x.target_w==null?null:+x.target_w}]));lsSet("notes",notes);renderMenu()}catch(e){console.warn("notes",e)}}
 const noteDate=d=>{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()}`};
-function tipsFor(m,p){const out=[];const cn=notes[m.name];if(cn)out.push({k:"coach",t:`💬 Claude（${noteDate(cn.d)}）：${cn.t}`});const l=lastOf(m.name);const sl=l&&setsOf(l);
+function tipsFor(m,p){const out=[];const cn=notes[m.name];if(cn&&noteFresh(m))out.push({k:"coach",t:`💬 Claude（${noteDate(cn.d)}）：${cn.t}`});const l=lastOf(m.name);const sl=l&&setsOf(l);
   if(l&&l.memo)out.push({k:"memo",t:`📝 前回のメモ：${l.memo}`});
   if(p.up)out.push({k:"up",t:"⬆ 今日は上げる日。上げた直後は10〜12回で終わっても正常、フォームが崩れなければ成功"});
   if(sl&&sl.length>=2&&!m.bw){const ws=sl.map(x=>x.w??0),mx=Math.max(...ws);
@@ -310,7 +312,7 @@ function renderMenu(){
       ${dropAsk===m.name?`<div class="dropask"><div>この種目の入力を本当に消していいですか？</div><div class="dropbtns"><button class="no-btn" data-a="dropno" data-m="${m.name}">いいえ（残す）</button><button class="yes-btn" data-a="dropyes" data-m="${m.name}">はい、消す</button></div></div>`
         :`<button class="ad drop" data-a="drop" data-m="${m.name}">この種目を外す（入力を消す）</button>`}</div>`}
     return `<div class="mc ${on?"on":""}"><button class="mch" data-a="tg" data-m="${m.name}"><span class="ck">${on?"✓":""}</span><span style="flex:1;min-width:0">
-      <div class="nm">${m.name}${l&&l.date===$("date").value?'<span class="today">今日記録済み</span>':""}${notes[m.name]&&!on?'<span class="cn">💬</span>':""}<small>${m.part}${m.uni?"・"+uniLabel(m):""}</small></div><div class="pv">${pv}</div><div class="nx ${p.up?"up":""}">次回の目安：${esc(p.label)}</div></span>${p.w!=null?`<span class="tgt ${p.up?"up":""}"><small>目標</small><b>${p.w}</b><i>kg</i>${p.up?`<em>▲UP</em>`:""}</span>`:""}</button>${body}</div>`}).join("");
+      <div class="nm">${m.name}${l&&l.date===$("date").value?'<span class="today">今日記録済み</span>':""}${noteFresh(m)&&!on?'<span class="cn">💬</span>':""}<small>${m.part}${m.uni?"・"+uniLabel(m):""}</small></div><div class="pv">${pv}</div><div class="nx ${p.up?"up":""}">次回の目安：${esc(p.label)}</div></span>${p.w!=null?`<span class="tgt ${p.up?"up":""}"><small>目標</small><b>${p.w}</b><i>kg</i>${p.up?`<em>▲UP</em>`:""}</span>`:""}</button>${body}</div>`}).join("");
   updateSave();draftSave()}
 $("menuList").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;
   const m=findM(b.dataset.m),a=b.dataset.a,i=+b.dataset.i;
@@ -323,8 +325,8 @@ $("menuList").addEventListener("click",e=>{const b=e.target.closest("[data-a]");
     if(o){delete menuSt[m.name];sessUndo()}else{sessMark();const tgt=m.target||TARGET;
       const l=lastOf(m.name);const sl=l&&setsOf(l);
       const n=3; /* 毎回3セットから（必要なら＋セットを追加） */
-      const cw=coachW(m);
-      const lw=i=>{if(m.bw)return null;if(cw!=null)return cw;if(sl){const s=sl[Math.min(i,sl.length-1)];return s.w??null}return l?(l.weight??null):(m.start??null)};
+      const cw=coachW(m);const pw=nextPlan(m).w; /* 初期値は目標の重さにそろえる（目標と初期値が食い違わないように） */
+      const lw=i=>{if(m.bw)return null;if(cw!=null)return cw;if(pw!=null&&!isDb(m))return pw;if(sl){const s=sl[Math.min(i,sl.length-1)];return s.w??null}return l?(l.weight??null):(m.start??null)};
       const lr=i=>{if(!isDb(m)||!sl)return tgt;const s=sl[Math.min(i,sl.length-1)];return Math.min(DB_TOP,Math.max(tgt,s.r||tgt))};
       menuSt[m.name]={sets:Array.from({length:n},(_,i)=>({w:lw(i),r:lr(i)})),memo:""}}
     renderMenu();return}
