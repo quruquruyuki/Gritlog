@@ -104,7 +104,7 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const today=new Date();
+let today=new Date(); /* アプリを開いたまま日付が変わることがあるので、表示に戻るたびに更新する（refreshToday） */
 let entries=[],ready=false,saving=false;
 const MENUS={machine:[
   {name:"ショルダープレス",part:"肩"},
@@ -360,7 +360,7 @@ function saveMenu(date){const list=menuOn();
   return list.length}
 
 $("save").onclick=async()=>{if(!ready)return;let data;
-  const date=$("date").value||ymd(today);
+  refreshToday();const date=$("date").value||ymd(today);
   if(isMenu(st.type)){saving=true;updateSave();const n=saveMenu(date);saving=false;
     toast(`${n}種目を記録しました`+(navigator.onLine?"":"（オンラインになったら送信）"));renderMenu();return}
   if(st.type==="strength"){const ex=curEx();if(!ex)return;
@@ -882,3 +882,10 @@ if (!CFG.url || !CFG.key) {
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 $("menuList").addEventListener("input",()=>draftSave());
+
+/* 前日から開きっぱなしのとき、日付欄が昨日のまま記録されないようにする */
+function refreshToday(){const now=new Date();if(ymd(now)===ymd(today))return;const was=ymd(today);today=now;
+  if($("date").value===was){$("date").value=ymd(now);try{syncQuick()}catch(_){}}
+  try{renderMenu()}catch(_){}try{if(!$("v-month").classList.contains("hidden"))renderMonth()}catch(_){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshToday()});
+setInterval(refreshToday,60000);
