@@ -889,3 +889,7 @@ function refreshToday(){const now=new Date();if(ymd(now)===ymd(today))return;con
   try{renderMenu()}catch(_){}try{if(!$("v-month").classList.contains("hidden"))renderMonth()}catch(_){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshToday()});
 setInterval(refreshToday,60000);
+
+/* 画面に戻ったら、Claudeのアドバイスを読み直す（開きっぱなしでも最新のアドバイスを表示） */
+let notesAt=Date.now();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&session&&Date.now()-notesAt>60000){notesAt=Date.now();loadNotes()}});
